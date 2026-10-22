@@ -12,6 +12,18 @@ readonly UI_PORT="${SCHEDULER_UI_PORT:-18080}"
 readonly UI_URL="http://localhost:${UI_PORT}"
 readonly API_SERVICE="scheduler-api"
 readonly UI_SERVICE="scheduler-ui"
+readonly OVERRIDE_FILE="docker-compose.override.yml"
+readonly LOOPBACK_ADDRESS="127.0.0.1"
+readonly DB_SERVICE="postgres"
+readonly DB_HOST_VARIABLE="DB_HOST"
+readonly DB_PORT_VARIABLE="DB_PORT"
+readonly DB_USER_VARIABLE="DB_USER"
+readonly DB_PASSWORD_VARIABLE="DB_PASSWORD"
+readonly DB_NAME_VARIABLE="DB_NAME"
+# Logged by Nest once the TypeORM data source has connected
+readonly TYPEORM_READY_PATTERN='TypeOrmCoreModule dependencies initialized'
+readonly DB_PROBE_TABLE="deployment_validation"
+readonly DB_PROBE_VALUE="persisted"
 readonly PUBLISHED_PORTS_FORMAT='{{range .Publishers}}{{.PublishedPort}} {{end}}'
 readonly NONZERO_PORT_PATTERN='[1-9]'
 readonly API_PATH="/api"
@@ -104,10 +116,63 @@ runs_unprivileged() {
 }
 
 # An unpublished port is listed with PublishedPort 0
-api_not_published() {
+not_published() {
   local ports
-  ports="$(compose ps --format "$PUBLISHED_PORTS_FORMAT" "$API_SERVICE" 2>/dev/null)" || return 1
+  ports="$(compose ps --format "$PUBLISHED_PORTS_FORMAT" "$1" 2>/dev/null)" || return 1
   [[ -n "$ports" ]] && ! grep -qE "$NONZERO_PORT_PATTERN" <<<"$ports"
+}
+
+# The local override must only ever expose the database on the loopback interface
+override_publishes_database_on_loopback_only() {
+  docker compose -p "$COMPOSE_PROJECT" -f "$REPO_ROOT/docker-compose.yml" -f "$REPO_ROOT/$OVERRIDE_FILE" \
+    config --format json 2>/dev/null |
+    node -e "
+      const ports = JSON.parse(require('fs').readFileSync(0, 'utf8')).services['$DB_SERVICE'].ports ?? [];
+      process.exit(ports.length > 0 && ports.every((p) => p.host_ip === '$LOOPBACK_ADDRESS') ? 0 : 1);
+    "
+}
+
+api_env() {
+  compose exec -T "$API_SERVICE" printenv "$1" 2>/dev/null | tr -d '\r'
+}
+
+# Runs a statement against the database with the connection settings the api receives
+db_query() {
+  local host port user password name
+  host="$(api_env "$DB_HOST_VARIABLE")"
+  port="$(api_env "$DB_PORT_VARIABLE")"
+  user="$(api_env "$DB_USER_VARIABLE")"
+  password="$(api_env "$DB_PASSWORD_VARIABLE")"
+  name="$(api_env "$DB_NAME_VARIABLE")"
+  [[ -n "$host" && -n "$port" && -n "$user" && -n "$password" && -n "$name" ]] || return 1
+  compose exec -T -e PGPASSWORD="$password" "$DB_SERVICE" \
+    psql -h "$host" -p "$port" -U "$user" -d "$name" -tA -v ON_ERROR_STOP=1 -c "$1"
+}
+
+api_reaches_database() {
+  local host port
+  host="$(api_env "$DB_HOST_VARIABLE")"
+  port="$(api_env "$DB_PORT_VARIABLE")"
+  [[ -n "$host" && -n "$port" ]] || return 1
+  compose exec -T "$API_SERVICE" node -e \
+    "require('net').connect($port, '$host').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"
+}
+
+# Captured before grepping: `grep -q` exiting early would fail the pipeline under pipefail
+api_connected_through_typeorm() {
+  local logs
+  logs="$(compose logs "$API_SERVICE" 2>/dev/null)" || return 1
+  grep -q "$TYPEORM_READY_PATTERN" <<<"$logs"
+}
+
+database_accepts_api_connection() {
+  [[ "$(db_query 'select 1')" == "1" ]]
+}
+
+database_keeps_data_across_recreate() {
+  db_query "create table $DB_PROBE_TABLE (value text); insert into $DB_PROBE_TABLE values ('$DB_PROBE_VALUE')" || return 1
+  compose up -d --force-recreate --no-deps --wait --wait-timeout "$READY_TIMEOUT_SECONDS" "$DB_SERVICE" || return 1
+  [[ "$(db_query "select value from $DB_PROBE_TABLE")" == "$DB_PROBE_VALUE" ]]
 }
 
 hashed_asset_path() {
@@ -161,9 +226,17 @@ check "proxies ${API_PATH} to the api" status_is "$API_PATH" "$STATUS_OK"
 check "returns the api response body" body_matches "$API_PATH" "$API_BODY_PATTERN"
 
 echo "Hardening"
-check "api is not published to the host" api_not_published
+check "api is not published to the host" not_published "$API_SERVICE"
+check "database is not published to the host" not_published "$DB_SERVICE"
+check "local override publishes the database on loopback only" override_publishes_database_on_loopback_only
 check "api runs as non-root" runs_unprivileged "$API_SERVICE"
 check "ui runs as non-root" runs_unprivileged "$UI_SERVICE"
+
+echo "Database"
+check "api can reach the database over the network" api_reaches_database
+check "database accepts the api's ${DB_USER_VARIABLE} credentials" database_accepts_api_connection
+check "api connects to the database through TypeORM at startup" api_connected_through_typeorm
+check "data survives recreating the database container" database_keeps_data_across_recreate
 
 echo "Resilience"
 compose stop "$API_SERVICE" >/dev/null 2>&1

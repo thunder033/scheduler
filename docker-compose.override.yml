@@ -1,0 +1,8 @@
+# Local development additions, merged into docker-compose.yml automatically.
+# Deployments should use `docker compose -f docker-compose.yml` to leave it out.
+services:
+  postgres:
+    ports:
+      # Loopback only, so the database is reachable from the host (e.g. for
+      # `nx serve scheduler-api`) but not from the network
+      - '127.0.0.1:${DB_PORT:-5432}:5432'
