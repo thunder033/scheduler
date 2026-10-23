@@ -3,7 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "apps/scheduler-api/src",
   "projectType": "application",
-  "tags": [],
+  "tags": ["scope:scheduler-api"],
   "namedInputs": {
     "uiStyles": []
   },

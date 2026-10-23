@@ -3,13 +3,55 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "packages/scheduler-api/data/src",
   "projectType": "library",
-  "tags": [],
+  "tags": ["scope:scheduler-api", "type:data"],
   "namedInputs": {
     "uiStyles": []
   },
   "targets": {
     "typecheck": {
       "executor": "nx:run-commands"
+    },
+    "migration:generate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}",
+        "env": { "SWC_NODE_PROJECT": "tsconfig.cli.json" },
+        "forwardAllArgs": false,
+        "command": "node -r @swc-node/register ../../../node_modules/typeorm/cli.js migration:generate src/lib/migrations/{args.name} -d src/data-source.ts"
+      }
+    },
+    "migration:create": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}",
+        "env": { "SWC_NODE_PROJECT": "tsconfig.cli.json" },
+        "forwardAllArgs": false,
+        "command": "node -r @swc-node/register ../../../node_modules/typeorm/cli.js migration:create src/lib/migrations/{args.name}"
+      }
+    },
+    "migration:run": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}",
+        "env": { "SWC_NODE_PROJECT": "tsconfig.cli.json" },
+        "command": "node -r @swc-node/register ../../../node_modules/typeorm/cli.js migration:run -d src/data-source.ts"
+      }
+    },
+    "migration:revert": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}",
+        "env": { "SWC_NODE_PROJECT": "tsconfig.cli.json" },
+        "command": "node -r @swc-node/register ../../../node_modules/typeorm/cli.js migration:revert -d src/data-source.ts"
+      }
+    },
+    "migration:show": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}",
+        "env": { "SWC_NODE_PROJECT": "tsconfig.cli.json" },
+        "command": "node -r @swc-node/register ../../../node_modules/typeorm/cli.js migration:show -d src/data-source.ts"
+      }
     }
   }
 }

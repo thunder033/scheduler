@@ -21,6 +21,9 @@ readonly DB_USER_VARIABLE="DB_USER"
 readonly DB_PASSWORD_VARIABLE="DB_PASSWORD"
 readonly DB_NAME_VARIABLE="DB_NAME"
 # Logged by Nest once the TypeORM data source has connected
+readonly MIGRATIONS_DIR="packages/scheduler-api/data/src/lib/migrations"
+readonly MIGRATION_FILE_GLOB='[0-9]*-*.ts'
+readonly MIGRATION_NAME_PATTERN='[0-9]{13}$'
 readonly TYPEORM_READY_PATTERN='TypeOrmCoreModule dependencies initialized'
 readonly DB_PROBE_TABLE="deployment_validation"
 readonly DB_PROBE_VALUE="persisted"
@@ -159,6 +162,33 @@ api_reaches_database() {
 }
 
 # Captured before grepping: `grep -q` exiting early would fail the pipeline under pipefail
+count_recorded_migrations() {
+  db_query "select count(*) from migrations${1:+ where $1}"
+}
+
+count_migration_files() {
+  find "$REPO_ROOT/$MIGRATIONS_DIR" -maxdepth 1 -name "$MIGRATION_FILE_GLOB" ! -name '*.spec.ts' | wc -l | tr -d ' '
+}
+
+# The api migrates on startup; a bundled build can mangle migration class names
+api_applied_every_migration() {
+  local recorded
+  recorded="$(count_recorded_migrations)" || return 1
+  [[ "$recorded" -gt 0 && "$recorded" == "$(count_migration_files)" ]]
+}
+
+# TypeORM reads a migration's timestamp from the end of its name
+migration_names_survive_bundling() {
+  local recorded intact
+  recorded="$(count_recorded_migrations)" || return 1
+  intact="$(count_recorded_migrations "name ~ '$MIGRATION_NAME_PATTERN'")" || return 1
+  [[ "$recorded" -gt 0 && "$recorded" == "$intact" ]]
+}
+
+users_table_exists() {
+  [[ "$(db_query "select to_regclass('public.users') is not null")" == "t" ]]
+}
+
 api_connected_through_typeorm() {
   local logs
   logs="$(compose logs "$API_SERVICE" 2>/dev/null)" || return 1
@@ -236,6 +266,9 @@ echo "Database"
 check "api can reach the database over the network" api_reaches_database
 check "database accepts the api's ${DB_USER_VARIABLE} credentials" database_accepts_api_connection
 check "api connects to the database through TypeORM at startup" api_connected_through_typeorm
+check "api applies every migration at startup" api_applied_every_migration
+check "migration names keep their timestamps in the built api" migration_names_survive_bundling
+check "migrations create the users table" users_table_exists
 check "data survives recreating the database container" database_keeps_data_across_recreate
 
 echo "Resilience"

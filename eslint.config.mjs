@@ -29,6 +29,10 @@ export default [
               onlyDependOnLibsWithTags: ['scope:scheduler-ui', 'scope:shared'],
             },
             {
+              sourceTag: 'scope:scheduler-api',
+              onlyDependOnLibsWithTags: ['scope:scheduler-api', 'scope:shared'],
+            },
+            {
               sourceTag: 'type:data',
               onlyDependOnLibsWithTags: ['type:data'],
             },

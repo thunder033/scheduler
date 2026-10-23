@@ -2,6 +2,8 @@
 
 - Use named constants for literal string and numeric values; avoid magic numbers/values
   - Check for existing potential relevant constants when writing new code
+- Maintain consistent casing of abbreviations; so `DBModel` or `dbModel` and not `DbModel`
+- Apply relevant updates to the README.md
 
 ## Development Flow
 

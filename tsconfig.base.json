@@ -15,6 +15,7 @@
     "skipDefaultLibCheck": true,
     "paths": {
       "@scheduler/models": ["./packages/shared/models/src/index.ts"],
+      "@scheduler/models/dto": ["./packages/shared/models/src/dto.ts"],
       "@scheduler/ui/data": ["./packages/scheduler-ui/data/src/index.ts"],
       "@scheduler/ui/data/testing": [
         "./packages/scheduler-ui/data/src/testing.ts"
@@ -39,7 +40,10 @@
       "@scheduler/ui/core-ui/testing": [
         "./packages/scheduler-ui/core-ui/src/testing.ts"
       ],
-      "@scheduler/api/data": ["./packages/scheduler-api/data/src/index.ts"]
+      "@scheduler/api/data": ["./packages/scheduler-api/data/src/index.ts"],
+      "@scheduler/api/data/testing": [
+        "./packages/scheduler-api/data/src/testing.ts"
+      ]
     }
   },
   "exclude": ["node_modules", "tmp"]
