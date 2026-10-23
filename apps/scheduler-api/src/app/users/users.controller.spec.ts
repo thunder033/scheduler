@@ -3,7 +3,6 @@ import { UsersService } from '@scheduler/api/data';
 import { createUser, createUsersService } from '@scheduler/api/data/testing';
 import { ContactMethod, User, UserRole } from '@scheduler/models';
 import { createTestApp } from '../../test-utils/test-app';
-import { validationProvider } from '../validation.provider';
 import { UsersController } from './users.controller';
 
 const STATUS = {
@@ -25,7 +24,7 @@ async function setup(seededUsers: User[] = [createUser(), createUser()]) {
   const users = createUsersService(seededUsers);
   const { app, request } = await createTestApp({
     controllers: [UsersController],
-    providers: [{ provide: UsersService, useValue: users }, validationProvider],
+    providers: [{ provide: UsersService, useValue: users }],
   });
   apps.push(app);
 

@@ -1,12 +1,9 @@
-export interface Timeslot {
-  timeslotId: string;
-  /** 24h time - 00:00 */
-  start: string;
-  /** 24h time - 00:00 */
-  end: string;
-  /** ISO 8601 day of week - 1 (Monday) to 7 (Sunday) */
-  dayOfWeek: number;
-}
+import type { z } from 'zod';
+import type {
+  AppointmentSchema,
+  AvailabilitySchema,
+  TimeslotSchema,
+} from './timeslot.schema';
 
 export enum AvailabilityStatus {
   Available = 'available',
@@ -14,22 +11,9 @@ export enum AvailabilityStatus {
   Unavailable = 'unavailable',
 }
 
-export interface Availability {
-  participantId: string;
-  status: AvailabilityStatus;
-}
+// The types are inferred from the schemas (type-only imports, so nothing of Zod is bundled)
+export type Timeslot = z.infer<typeof TimeslotSchema>;
 
-export interface Appointment {
-  appointmentId: string;
-  timeslotId: string;
+export type Availability = z.infer<typeof AvailabilitySchema>;
 
-  /** ISO week-numbering year */
-  year: number;
-  /** ISO week number 1 - 53 */
-  week: number;
-
-  availabilities: Availability[];
-  /** A list of user IDs confirmed to be present at the appointment */
-  confirmedUserIds: string[];
-  prospectId?: string;
-}
+export type Appointment = z.infer<typeof AppointmentSchema>;

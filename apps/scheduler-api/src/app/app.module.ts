@@ -6,7 +6,6 @@ import { AppService } from './app.service';
 import { getDatabaseOptions } from './database/database.config';
 import { HealthController } from './health/health.controller';
 import { UsersController } from './users/users.controller';
-import { validationProvider } from './validation.provider';
 
 @Module({
   imports: [
@@ -14,6 +13,6 @@ import { validationProvider } from './validation.provider';
     SchedulerApiDataModule,
   ],
   controllers: [AppController, HealthController, UsersController],
-  providers: [AppService, validationProvider],
+  providers: [AppService],
 })
 export class AppModule {}

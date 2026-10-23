@@ -1,4 +1,4 @@
-import { ContactMethod, User, UserRole } from '@scheduler/models';
+import { ContactMethod, User, UserDraft, UserRole } from '@scheduler/models';
 
 import { api } from './api-client';
 
@@ -7,8 +7,6 @@ export const USERS_PATH = '/api/users';
 const STATUS_CREATED = 201;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
-export type UserDraft = Omit<User, 'id'>;
 
 export const isUuid = (value: unknown): boolean =>
   typeof value === 'string' && UUID_PATTERN.test(value);

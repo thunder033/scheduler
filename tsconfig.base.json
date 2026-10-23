@@ -15,7 +15,7 @@
     "skipDefaultLibCheck": true,
     "paths": {
       "@scheduler/models": ["./packages/shared/models/src/index.ts"],
-      "@scheduler/models/dto": ["./packages/shared/models/src/dto.ts"],
+      "@scheduler/models/schemas": ["./packages/shared/models/src/schemas.ts"],
       "@scheduler/ui/data": ["./packages/scheduler-ui/data/src/index.ts"],
       "@scheduler/ui/data/testing": [
         "./packages/scheduler-ui/data/src/testing.ts"

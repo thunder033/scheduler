@@ -1,11 +1,11 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { User } from '@scheduler/models';
+import { User, UserDraft } from '@scheduler/models';
 import { createUser } from '../../test-utils/create-user';
 import { FakeUserRepository } from '../../test-utils/fake-user-repository';
 import { UserEntity } from '../entities/user.entity';
-import { UserDraft, UsersService, userNotFoundMessage } from './users.service';
+import { UsersService, userNotFoundMessage } from './users.service';
 
 async function setup(seededUsers: User[] = [createUser(), createUser()]) {
   const repository = new FakeUserRepository(

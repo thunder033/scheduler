@@ -1,12 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { User, UserRole } from '@scheduler/models';
+import { User, UserChanges, UserDraft, UserRole } from '@scheduler/models';
 import { Raw, Repository } from 'typeorm';
 import { toDBUserRole, UserEntity } from '../entities/user.entity';
-
-export type UserDraft = Omit<User, 'id'>;
-
-export type UserChanges = Partial<UserDraft>;
 
 export function userNotFoundMessage(id: string): string {
   return `User not found: ${id}`;
@@ -54,7 +50,7 @@ export class UsersService {
       throw new NotFoundException(userNotFoundMessage(id));
     }
 
-    // Fields that are absent or undefined (e.g. unset on a DTO instance) keep their value
+    // Fields that are absent or explicitly undefined keep their value
     const current = existing.toModel();
     const saved = await this.users.save(
       UserEntity.fromModel({

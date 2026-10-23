@@ -14,8 +14,10 @@ import {
   Query,
 } from '@nestjs/common';
 import { UsersService, userNotFoundMessage } from '@scheduler/api/data';
-import { User, UserRole } from '@scheduler/models';
-import { CreateUserDto, UpdateUserDto } from '@scheduler/models/dto';
+import { UserRole } from '@scheduler/models';
+import type { User, UserChanges, UserDraft } from '@scheduler/models';
+import { UserChangesSchema, UserDraftSchema } from '@scheduler/models/schemas';
+import { ZodValidationPipe } from '../zod-validation.pipe';
 
 const USERS_ROUTE = 'users';
 const ID_PARAM = 'id';
@@ -44,14 +46,16 @@ export class UsersController {
   }
 
   @Post()
-  create(@Body() draft: CreateUserDto): Promise<User> {
+  create(
+    @Body(new ZodValidationPipe(UserDraftSchema)) draft: UserDraft,
+  ): Promise<User> {
     return this.users.create(draft);
   }
 
   @Patch(ID_ROUTE)
   update(
     @Param(ID_PARAM, ParseUUIDPipe) id: string,
-    @Body() changes: UpdateUserDto,
+    @Body(new ZodValidationPipe(UserChangesSchema)) changes: UserChanges,
   ): Promise<User> {
     return this.users.update(id, changes);
   }
