@@ -5,6 +5,9 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig(() => ({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/scheduler-api-e2e',
+  resolve: {
+    tsconfigPaths: true,
+  },
   test: {
     name: 'scheduler-api-e2e',
     watch: false,
