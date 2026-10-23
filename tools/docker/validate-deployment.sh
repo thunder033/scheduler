@@ -39,6 +39,11 @@ readonly ASSET_PATTERN='src="(main-[^"]+\.js)"'
 readonly STATUS_OK=200
 readonly STATUS_NOT_FOUND=404
 readonly STATUS_BAD_GATEWAY=502
+readonly STATUS_SERVICE_UNAVAILABLE=503
+readonly HEALTH_PATH="/api/health"
+readonly HEALTH_OK_PATTERN='"status":"ok"'
+readonly HEALTH_DATABASE_UP_PATTERN='"database":"up"'
+readonly REQUEST_TIMEOUT_SECONDS=10
 readonly READY_TIMEOUT_SECONDS=60
 readonly POLL_INTERVAL_SECONDS=1
 readonly ROOT_UID=0
@@ -80,15 +85,15 @@ check() {
 }
 
 http_status() {
-  curl -s -o /dev/null -w '%{http_code}' "$UI_URL$1"
+  curl -s --max-time "$REQUEST_TIMEOUT_SECONDS" -o /dev/null -w '%{http_code}' "$UI_URL$1"
 }
 
 http_headers() {
-  curl -s -D - -o /dev/null "$UI_URL$1"
+  curl -s --max-time "$REQUEST_TIMEOUT_SECONDS" -D - -o /dev/null "$UI_URL$1"
 }
 
 http_body() {
-  curl -s "$UI_URL$1"
+  curl -s --max-time "$REQUEST_TIMEOUT_SECONDS" "$UI_URL$1"
 }
 
 status_is() {
@@ -254,6 +259,9 @@ check "returns 404 for a missing asset" status_is "$MISSING_ASSET" "$STATUS_NOT_
 echo "API through the UI proxy"
 check "proxies ${API_PATH} to the api" status_is "$API_PATH" "$STATUS_OK"
 check "returns the api response body" body_matches "$API_PATH" "$API_BODY_PATTERN"
+check "reports healthy at ${HEALTH_PATH}" status_is "$HEALTH_PATH" "$STATUS_OK"
+check "reports the status as ok" body_matches "$HEALTH_PATH" "$HEALTH_OK_PATTERN"
+check "reports the database as up" body_matches "$HEALTH_PATH" "$HEALTH_DATABASE_UP_PATTERN"
 
 echo "Hardening"
 check "api is not published to the host" not_published "$API_SERVICE"
@@ -272,6 +280,11 @@ check "migrations create the users table" users_table_exists
 check "data survives recreating the database container" database_keeps_data_across_recreate
 
 echo "Resilience"
+compose stop "$DB_SERVICE" >/dev/null 2>&1
+check "${HEALTH_PATH} answers 503 while the database is down" status_is "$HEALTH_PATH" "$STATUS_SERVICE_UNAVAILABLE"
+compose start "$DB_SERVICE" >/dev/null 2>&1
+check "${HEALTH_PATH} recovers when the database returns" wait_until status_is "$HEALTH_PATH" "$STATUS_OK"
+
 compose stop "$API_SERVICE" >/dev/null 2>&1
 check "ui answers 502 for ${API_PATH} while the api is down" status_is "$API_PATH" "$STATUS_BAD_GATEWAY"
 check "ui keeps serving the app while the api is down" status_is / "$STATUS_OK"

@@ -1,8 +1,8 @@
 import { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import { UsersService } from '@scheduler/api/data';
 import { createUser, createUsersService } from '@scheduler/api/data/testing';
 import { ContactMethod, User, UserRole } from '@scheduler/models';
+import { createTestApp } from '../../test-utils/test-app';
 import { validationProvider } from '../validation.provider';
 import { UsersController } from './users.controller';
 
@@ -23,31 +23,11 @@ afterAll(() => Promise.all(apps.map((app) => app.close())));
 
 async function setup(seededUsers: User[] = [createUser(), createUser()]) {
   const users = createUsersService(seededUsers);
-  const moduleRef = await Test.createTestingModule({
+  const { app, request } = await createTestApp({
     controllers: [UsersController],
     providers: [{ provide: UsersService, useValue: users }, validationProvider],
-  }).compile();
-  const app = moduleRef.createNestApplication();
-  await app.listen(0);
+  });
   apps.push(app);
-  const baseUrl = await app.getUrl();
-
-  async function request<T = unknown>(
-    method: string,
-    path: string,
-    body?: unknown,
-  ) {
-    const response = await fetch(`${baseUrl}${path}`, {
-      method,
-      headers: { 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const text = await response.text();
-    return {
-      status: response.status,
-      body: (text ? JSON.parse(text) : undefined) as T,
-    };
-  }
 
   return { users, seededUsers, request };
 }

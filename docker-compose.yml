@@ -37,7 +37,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-scheduler}
       DB_NAME: ${DB_NAME:-scheduler}
     healthcheck:
-      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://localhost:3000/api']
+      test:
+        ['CMD', 'wget', '-qO', '/dev/null', 'http://localhost:3000/api/health']
       interval: 10s
       timeout: 3s
       retries: 3
