@@ -1,4 +1,8 @@
 import { getDataSourceOptions } from './database.config';
+import { AuthMagicLinkEntity } from './entities/auth-magic-link.entity';
+import { AuthRefreshTokenEntity } from './entities/auth-refresh-token.entity';
+import { AuthRevokedRefreshTokenFamilyEntity } from './entities/auth-revoked-refresh-token-family.entity';
+import { AuthSessionEntity } from './entities/auth-session.entity';
 import { UserEntity } from './entities/user.entity';
 import { migrations } from './migrations';
 
@@ -56,8 +60,16 @@ describe('getDataSourceOptions', () => {
     expect(options.username).toBe(setup().options.username);
   });
 
-  it('includes the user entity', () => {
-    expect(setup().options.entities).toContain(UserEntity);
+  it('includes the user and authentication entities', () => {
+    expect(setup().options.entities).toEqual(
+      expect.arrayContaining([
+        UserEntity,
+        AuthSessionEntity,
+        AuthMagicLinkEntity,
+        AuthRefreshTokenEntity,
+        AuthRevokedRefreshTokenFamilyEntity,
+      ]),
+    );
   });
 
   it('includes every registered migration', () => {

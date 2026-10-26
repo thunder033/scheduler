@@ -1,5 +1,6 @@
 import { MigrationInterface } from 'typeorm';
 import { CreateUsers1792682130091 } from './1792682130091-create-users';
+import { CreateAuthStorage1793017822199 } from './1793017822199-create-auth-storage';
 
 /**
  * Every migration, oldest first. Add new migrations here: they are listed
@@ -8,4 +9,5 @@ import { CreateUsers1792682130091 } from './1792682130091-create-users';
  */
 export const migrations: (new () => MigrationInterface)[] = [
   CreateUsers1792682130091,
+  CreateAuthStorage1793017822199,
 ];

@@ -128,6 +128,13 @@ Postgres runs in docker compose. `docker-compose.override.yml` is merged automat
 
 Test helpers for the API (`createUser`, `createUsersService`, `FakeUserRepository`) come from `@scheduler/api/data/testing`.
 
+The same package holds the tables for authentication: sessions, magic links, refresh tokens and revoked refresh token families (`auth_*`; sessions and refresh tokens are deleted with their user). `scheduler-api-auth` implements the storage contracts of [`@nestjs/authentication`](https://www.npmjs.com/package/@nestjs/authentication) on them (`DatabaseSessionStore`, `DatabaseMagicLinkStore`, `DatabaseRefreshTokenStore`). Sign-in is meant to be by e-mail magic link only, and these stores are not wired into the API yet. Their specs run the package's contract suite, including its concurrency cases, against a throwaway database made on the same Postgres, so they live in a separate target rather than in `nx test`:
+
+```bash
+docker compose up -d --wait postgres
+npx nx test-db scheduler-api-auth
+```
+
 `npx nx e2e scheduler-api-e2e` runs against the real database, so Postgres must be up first. Its specs cover the users endpoints; the users they create are named `e2e-…` and are deleted at the end, along with any left behind by an earlier run.
 
 ### Docker
@@ -189,7 +196,7 @@ npx nx g @nx/nest:lib my-api-lib
 
 `.github/workflows/ci.yml` checks formatting against `main` (`npx nx format:check`), then runs lint, test, build, typecheck and e2e for every project, using [Nx Cloud](https://nx.dev/nx-cloud) for caching and distribution. Fix formatting with `npx nx format:write`.
 
-The workflow has no Postgres service yet, so `scheduler-api-e2e` cannot pass there until one is added, and it does not build or validate the Docker images (`npm run validate:docker`). Both are left for later.
+The workflow has no Postgres service yet, so `scheduler-api-e2e` cannot pass there until one is added, and it does not run `scheduler-api-auth:test-db` or build and validate the Docker images (`npm run validate:docker`). These are left for later.
 
 ## Useful commands
 

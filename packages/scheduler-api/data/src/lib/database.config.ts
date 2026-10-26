@@ -1,4 +1,8 @@
 import { DataSourceOptions } from 'typeorm';
+import { AuthMagicLinkEntity } from './entities/auth-magic-link.entity';
+import { AuthRefreshTokenEntity } from './entities/auth-refresh-token.entity';
+import { AuthRevokedRefreshTokenFamilyEntity } from './entities/auth-revoked-refresh-token-family.entity';
+import { AuthSessionEntity } from './entities/auth-session.entity';
 import { UserEntity } from './entities/user.entity';
 import { migrations } from './migrations';
 
@@ -28,7 +32,13 @@ export const getDataSourceOptions = (env: NodeJS.ProcessEnv) =>
     password: env[DB_PASSWORD_VARIABLE] || DEFAULT_DB_PASSWORD,
     database: env[DB_NAME_VARIABLE] || DEFAULT_DB_NAME,
     // Explicit lists rather than globs: the API is bundled, so there are no files to match
-    entities: [UserEntity],
+    entities: [
+      UserEntity,
+      AuthSessionEntity,
+      AuthMagicLinkEntity,
+      AuthRefreshTokenEntity,
+      AuthRevokedRefreshTokenFamilyEntity,
+    ],
     migrations,
     // Schema changes go through migrations, never implicit synchronization
     synchronize: false,
