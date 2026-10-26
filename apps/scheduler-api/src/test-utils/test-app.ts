@@ -1,5 +1,4 @@
-import { INestApplication } from '@nestjs/common';
-import { ModuleMetadata } from '@nestjs/common/interfaces';
+import { INestApplication, ModuleMetadata } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
 /**

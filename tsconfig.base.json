@@ -43,7 +43,8 @@
       "@scheduler/api/data": ["./packages/scheduler-api/data/src/index.ts"],
       "@scheduler/api/data/testing": [
         "./packages/scheduler-api/data/src/testing.ts"
-      ]
+      ],
+      "@scheduler/api/auth": ["./packages/scheduler-api/auth/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

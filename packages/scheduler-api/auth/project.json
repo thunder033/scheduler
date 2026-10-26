@@ -1,0 +1,15 @@
+{
+  "name": "scheduler-api-auth",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "packages/scheduler-api/auth/src",
+  "projectType": "library",
+  "tags": ["scope:scheduler-api"],
+  "namedInputs": {
+    "uiStyles": []
+  },
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands"
+    }
+  }
+}

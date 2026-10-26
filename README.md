@@ -3,7 +3,7 @@
 An [Nx](https://nx.dev) monorepo for a scheduling app. Coordinators plan recurring weekly timeslots; each week's appointment tracks which members are available (available, if needed or unavailable), who is confirmed to attend, and an optional prospect. Users are coordinators, members or prospects.
 
 - **`scheduler-ui`** is an Angular app. It currently runs against stubbed in-memory services (`AuthService`, `UserService`, `TimeslotService`) that start from seed data.
-- **`scheduler-api`** is a [NestJS](https://nestjs.com) app. It is still a skeleton that serves a single greeting at `GET /api`; the UI does not call it yet.
+- **`scheduler-api`** is a [NestJS](https://nestjs.com) app backed by Postgres through TypeORM. It serves `/api/users` (CRUD) and `GET /api/health`; the UI does not call it yet.
 
 Everything is built and tested with [Vite](https://vite.dev) and [Vitest](https://vitest.dev).
 
@@ -11,6 +11,9 @@ Everything is built and tested with [Vite](https://vite.dev) and [Vitest](https:
 
 ```bash
 npm install
+
+# Postgres on 127.0.0.1:5432, which the API needs (see "Working in the API")
+docker compose up -d --wait postgres
 
 # Angular app on http://localhost:4200 (proxies /api to http://localhost:3000)
 npx nx serve scheduler-ui
@@ -48,9 +51,10 @@ Use `npx nx affected -t <target>` to limit a run to what changed.
 | `scheduler-ui-data`                 | `packages/scheduler-ui/data`                 | `scope:scheduler-ui`, `type:data`    |
 | `scheduler-ui-core-ui`              | `packages/scheduler-ui/core-ui`              | `scope:scheduler-ui`, `type:ui`      |
 | `scheduler-ui-test-utils`           | `packages/scheduler-ui/test-utils`           | `scope:scheduler-ui`, `type:util`    |
-| `scheduler-api`                     | `apps/scheduler-api`                         |                                      |
-| `scheduler-api-data`                | `packages/scheduler-api/data`                |                                      |
-| `scheduler-api-e2e`                 | `apps/scheduler-api-e2e`                     |                                      |
+| `scheduler-api`                     | `apps/scheduler-api`                         | `scope:scheduler-api`                |
+| `scheduler-api-auth`                | `packages/scheduler-api/auth`                | `scope:scheduler-api`                |
+| `scheduler-api-data`                | `packages/scheduler-api/data`                | `scope:scheduler-api`, `type:data`   |
+| `scheduler-api-e2e`                 | `apps/scheduler-api-e2e`                     | `scope:scheduler-api`                |
 | `shared-models`                     | `packages/shared/models`                     | `scope:shared`, `type:data`          |
 
 `packages/scheduler-ui/styles` is not a project: it holds the shared Tailwind and SCSS utilities, variables and mixins.
@@ -61,9 +65,10 @@ ESLint enforces the dependency rules from the tags (`eslint.config.mjs`):
 
 - `scope:shared` can only depend on `scope:shared`.
 - `scope:scheduler-ui` can depend on `scope:scheduler-ui` and `scope:shared`.
+- `scope:scheduler-api` can depend on `scope:scheduler-api` and `scope:shared`.
 - `type:data` can only depend on `type:data`.
 
-`shared-models` holds the types used by both sides (`User`, `Timeslot`, `Appointment`).
+`shared-models` holds the types and enums used by both sides (`User`, `Timeslot`, `Appointment`) from `@scheduler/models`. Those types are inferred from Zod schemas, which are exported separately from `@scheduler/models/schemas`; the inference uses type-only imports, so the UI does not bundle Zod. The API validates request bodies with the schemas.
 
 ## Working in the UI
 
@@ -83,18 +88,68 @@ Playwright starts `scheduler-ui` itself (`BASE_URL` overrides `http://localhost:
 ## Working in the API
 
 ```bash
+docker compose up -d --wait postgres   # the API needs a database
 npx nx serve scheduler-api      # builds, then runs dist/main.js
 npx nx build scheduler-api      # SSR build to apps/scheduler-api/dist
 npx nx e2e scheduler-api-e2e    # serves the API, then runs the Vitest e2e specs against it
 ```
 
-| Variable              | Used by                     | Default                 |
-| --------------------- | --------------------------- | ----------------------- |
-| `PORT`                | API, API e2e                | `3000`                  |
-| `SCHEDULER_UI_ORIGIN` | API (the CORS origin)       | `http://localhost:4200` |
-| `HOST`                | API e2e (where it connects) | `localhost`             |
+Routes, under the `/api` prefix:
+
+- `GET /api` is a greeting.
+- `GET /api/health` answers 200 with `{ "status": "ok", "database": "up" }`, or 503 while the database is unreachable.
+- `/api/users` lists users (`GET`, with an optional `?role=`), creates one (`POST`), and reads, changes or removes one (`GET`, `PATCH`, `DELETE` on `/api/users/:id`).
+
+Request bodies are validated against the Zod schemas from `@scheduler/models/schemas` by a `ZodValidationPipe`. A 400 answers anything invalid, including an unknown property (such as a client-chosen `id`) and an `:id` that is not a UUID.
+
+### Configuration
+
+| Variable              | Used by                                        | Default                 |
+| --------------------- | ---------------------------------------------- | ----------------------- |
+| `PORT`                | API, API e2e                                   | `3000`                  |
+| `SCHEDULER_UI_ORIGIN` | API (the CORS origin)                          | `http://localhost:4200` |
+| `HOST`                | API e2e (where it connects)                    | `localhost`             |
+| `DB_HOST`             | API, migration targets                         | `localhost`             |
+| `DB_PORT`             | API, migration targets, the published DB port  | `5432`                  |
+| `DB_USER`             | API, migration targets, the Postgres container | `scheduler`             |
+| `DB_PASSWORD`         | API, migration targets, the Postgres container | `scheduler`             |
+| `DB_NAME`             | API, migration targets, the Postgres container | `scheduler`             |
+| `SCHEDULER_UI_PORT`   | the UI container's published port (compose)    | `8080`                  |
+
+`PORT` and `HOST` are read from the shell, so a value already exported there is picked up by the API and the e2e (a `PORT=0`, for example, makes Nest pick a random port). Set them explicitly when in doubt, e.g. `PORT=3000 HOST=localhost npx nx e2e scheduler-api-e2e`.
+
+`.env` holds the shared local defaults for the `DB_*` variables, and `.env.local` (gitignored) holds personal overrides. Nx loads both for its tasks, preferring `.env.local`. Docker compose reads only `.env` unless both files are named: `docker compose --env-file .env --env-file .env.local up`. The defaults are for local use only.
+
+### Database
+
+Postgres runs in docker compose. `docker-compose.override.yml` is merged automatically and publishes it on `127.0.0.1:${DB_PORT}` only, so the API served by Nx can reach it. The API applies pending migrations when it starts.
+
+`scheduler-api-data` holds the TypeORM entities, `UsersService` and the migrations. Entities keep their own `DB…` types and convert to and from the shared models with `toModel()` and `fromModel()`. The `migration:generate`, `migration:create`, `migration:run`, `migration:revert` and `migration:show` targets (and why each migration sets an explicit `name`) are described in [its README](packages/scheduler-api/data/README.md).
+
+Test helpers for the API (`createUser`, `createUsersService`, `FakeUserRepository`) come from `@scheduler/api/data/testing`.
+
+`npx nx e2e scheduler-api-e2e` runs against the real database, so Postgres must be up first. Its specs cover the users endpoints; the users they create are named `e2e-…` and are deleted at the end, along with any left behind by an earlier run.
+
+### Docker
+
+Both apps have a `Dockerfile` that copies the output of their Nx `build` target, so the images are built through Nx and not by compose:
+
+```bash
+npx nx run-many -t docker:build -p scheduler-api scheduler-ui   # tags: scheduler-api, scheduler-ui
+docker compose up -d --wait                                      # postgres, API and UI (UI on http://localhost:8080)
+npm run validate:docker                                          # add -- --skip-build to reuse the images
+```
+
+- `docker:build` and `docker:run` are inferred by `@nx/docker`; the apps' `project.json` sets the image names. The API's `docker:build` also depends on `prune-lockfile`, which writes a pruned `package.json` and lockfile next to the bundle. Its runtime dependencies are listed in `apps/scheduler-api/package.json`, so add a runtime package there too.
+- The UI image serves the build with nginx and proxies `/api` to `API_UPSTREAM` (default `http://scheduler-api:3000`), which is set when the container starts.
+- Deployments should use `docker compose -f docker-compose.yml`, which leaves the override out and does not publish Postgres.
+- `npm run validate:docker` builds the images, starts the stack in an isolated compose project on port 18080 (`SCHEDULER_UI_PORT` overrides it), and checks the UI, the `/api` proxy, the health endpoint, migrations, hardening and what happens when the database or the API goes down.
+
+### Build notes
 
 The API build emits a CommonJS bundle. Nest relies on decorator metadata, which the Vite build keeps through the `experimentalDecorators` and `emitDecoratorMetadata` options in `tsconfig`.
+
+The API runs on Nest 12, whose packages (like `@nestjs/typeorm`) are ESM-only. The CommonJS bundle loads them with `require()` of ES modules, which needs Node.js 20.19+ or 22.12+ (the Docker image uses Node 22). Import from a package's public entry point: Nest 12 no longer exposes deep paths such as `@nestjs/common/interfaces`.
 
 ## Shared configuration
 
@@ -115,7 +170,7 @@ Per-project configs are thin wrappers around shared ones in `tools/`, so a chang
 
 **Typecheck** is one workspace-wide default in `nx.json`: `tsc --build tsconfig.json --noEmit`. It checks the sources and then the specs. Build info is written to a gitignored `tmp/` folder in each project.
 
-**API-only Nx config** lives in each API project's `project.json`: the explicit `build` target and the opt-out from the UI styles input (`"namedInputs": { "uiStyles": [] }`), so UI style changes don't invalidate API caches.
+**API-only Nx config** lives in each API project's `project.json`: the explicit `build` target, the `prune-lockfile` and Docker overrides, the migration targets of `scheduler-api-data`, and the opt-out from the UI styles input (`"namedInputs": { "uiStyles": [] }`), so UI style changes don't invalidate API caches.
 
 ## Adding projects
 
@@ -128,9 +183,13 @@ npx nx g @nx/nest:lib my-api-lib
 
 `npx nx list` shows installed plugins, and `npx nx list <plugin>` shows a plugin's generators.
 
+`@nx/nest` still declares Nest `<12` in its peer dependencies (up to Nx 24.0.1), so the root `package.json` has an `overrides` entry that lets it install next to Nest 12. Its generators were written for Nest 11, so review what `@nx/nest:lib` produces. Remove the override once an Nx release supports Nest 12.
+
 ## CI
 
 `.github/workflows/ci.yml` checks formatting against `main` (`npx nx format:check`), then runs lint, test, build, typecheck and e2e for every project, using [Nx Cloud](https://nx.dev/nx-cloud) for caching and distribution. Fix formatting with `npx nx format:write`.
+
+The workflow has no Postgres service yet, so `scheduler-api-e2e` cannot pass there until one is added, and it does not build or validate the Docker images (`npm run validate:docker`). Both are left for later.
 
 ## Useful commands
 
