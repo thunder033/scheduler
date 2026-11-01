@@ -8,11 +8,10 @@
 ## Development Flow
 
 - NEVER use git stash or other commands that touch the index without asking.
-- When using the Bash tool, ALWAYS give an explanation before the tool call of what will be done
 - When given instructions to write code, only write was explicitly asked. Wait for review and further instructions before proceeding.
-- Prefer Read/Write tools over Bash unless there is a specific reason for Bash
-- Don't attempt to validate the functionality in the browser after edits, the dev will manually validate functionality in the browser
-- Use the ts-quality skill to check code quality after edits
+- When using the Bash tool, ALWAYS give an explanation before the tool call of what will be done
+  - Prefer Read/Write tools over Bash unless there is a specific reason for Bash
+- Always use only the `validate_edits` tool (the `validate-edits` MCP server) to validate edits after changes; it formats the changes, runs the minimum typecheck, lint, unit and database specs they call for, and reports only failures
 - Use `--no-tui` with NX commands
 - The project uses npx/npm; ignore recommendations to use PNPM
 

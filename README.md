@@ -207,3 +207,13 @@ npx nx run-many -t test --parallel=3  # run a target everywhere
 npx nx affected -t lint test          # only what changed
 npx nx format:write                   # format the workspace
 ```
+
+### Validating edits
+
+`tools/validate-edits/` formats the uncommitted changes with Nx, then runs only the checks they call for: typecheck and lint on the owning projects, the changed specs (and the specs next to changed sources), and the `scheduler-api-auth` database specs (`test-db`) when the data or auth packages change. Docs-only changes need no checks. A failing step skips the later ones, but every project within a step runs, and the output is reduced to the failing diagnostics.
+
+```bash
+node tools/validate-edits/cli.mts   # progress on stderr, the report on stdout
+```
+
+The same code is exposed to Claude Code as the `validate_edits` tool by a local MCP server (`tools/validate-edits/server.mts`, registered in `.mcp.json`). The database specs need Docker; without it they are reported as skipped.
