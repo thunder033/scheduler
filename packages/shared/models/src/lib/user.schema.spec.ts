@@ -4,6 +4,7 @@ import { UserChangesSchema, UserDraftSchema, UserSchema } from './user.schema';
 
 const createDraft = (overrides: Record<string, unknown> = {}) => ({
   displayName: 'Display Name',
+  email: 'person@example.com',
   contact: [{ method: ContactMethod.Phone, value: 'phone-value' }],
   roles: [UserRole.Member],
   ...overrides,
@@ -33,6 +34,18 @@ describe('UserDraftSchema', () => {
     const draft = createDraft({ displayName });
 
     expect(failedProperties(UserDraftSchema, draft)).toEqual(['displayName']);
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['empty', ''],
+    ['not an address', 'not-an-email'],
+    ['without a domain', 'person@'],
+    ['not text', 42],
+  ])('rejects an e-mail that is %s', (_, email) => {
+    const draft = createDraft({ email });
+
+    expect(failedProperties(UserDraftSchema, draft)).toEqual(['email']);
   });
 
   it.each([
@@ -84,11 +97,22 @@ describe('UserChangesSchema', () => {
     expect(UserChangesSchema.parse(changes)).toEqual(changes);
   });
 
+  it('accepts a new e-mail', () => {
+    const changes = { email: 'new-person@example.com' };
+
+    expect(UserChangesSchema.parse(changes)).toEqual(changes);
+  });
+
   it('still validates the fields it is given', () => {
-    const changes = { displayName: '', roles: ['not-a-role'] };
+    const changes = {
+      displayName: '',
+      email: 'not-an-email',
+      roles: ['not-a-role'],
+    };
 
     expect(failedProperties(UserChangesSchema, changes)).toEqual([
       'displayName',
+      'email',
       'roles',
     ]);
   });

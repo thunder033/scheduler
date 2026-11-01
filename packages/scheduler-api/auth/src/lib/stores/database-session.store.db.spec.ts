@@ -40,9 +40,12 @@ describe('DatabaseSessionStore', () => {
   it('ends the sessions of a user that is deleted', async () => {
     await resetTestDatabase(dataSource);
     const store = createStore();
-    const { identifiers } = await dataSource
-      .getRepository(UserEntity)
-      .insert({ displayName: 'Deleted User', contact: [], roles: [] });
+    const { identifiers } = await dataSource.getRepository(UserEntity).insert({
+      displayName: 'Deleted User',
+      email: 'deleted.user@example.com',
+      contact: [],
+      roles: [],
+    });
     const userId = String(identifiers[0]?.['id']);
     const now = new Date();
     await store.createSession({

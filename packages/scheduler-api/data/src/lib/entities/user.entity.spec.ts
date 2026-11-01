@@ -40,6 +40,7 @@ describe('UserEntity', () => {
       const { user } = setup();
       const draft = {
         displayName: user.displayName,
+        email: user.email,
         contact: user.contact,
         roles: user.roles,
       };

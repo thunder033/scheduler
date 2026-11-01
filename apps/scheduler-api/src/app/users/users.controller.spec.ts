@@ -32,10 +32,10 @@ async function setup(seededUsers: User[] = [createUser(), createUser()]) {
 }
 
 const createDraft = () => {
-  const { displayName, contact, roles } = createUser({
+  const { displayName, email, contact, roles } = createUser({
     displayName: 'New User',
   });
-  return { displayName, contact, roles };
+  return { displayName, email, contact, roles };
 };
 
 describe('UsersController', () => {
@@ -121,6 +121,7 @@ describe('UsersController', () => {
 
     it.each([
       ['an empty name', { displayName: '' }],
+      ['an invalid e-mail', { email: 'not-an-email' }],
       ['an unknown role', { roles: ['wizard'] }],
       [
         'an unknown contact method',
@@ -144,9 +145,26 @@ describe('UsersController', () => {
 
     it('rejects a user without a name', async () => {
       const { request } = await setup();
-      const { contact, roles } = createDraft();
+      const { email, contact, roles } = createDraft();
 
-      const response = await request('POST', '/users', { contact, roles });
+      const response = await request('POST', '/users', {
+        email,
+        contact,
+        roles,
+      });
+
+      expect(response.status).toBe(STATUS.badRequest);
+    });
+
+    it('rejects a user without an e-mail', async () => {
+      const { request } = await setup();
+      const { displayName, contact, roles } = createDraft();
+
+      const response = await request('POST', '/users', {
+        displayName,
+        contact,
+        roles,
+      });
 
       expect(response.status).toBe(STATUS.badRequest);
     });
@@ -182,6 +200,7 @@ describe('UsersController', () => {
 
     it.each([
       ['an empty name', { displayName: '' }],
+      ['an invalid e-mail', { email: 'not-an-email' }],
       ['an unknown role', { roles: ['wizard'] }],
       ['a chosen id', { id: UNKNOWN_ID }],
     ])('rejects changes with %s', async (_, invalid) => {

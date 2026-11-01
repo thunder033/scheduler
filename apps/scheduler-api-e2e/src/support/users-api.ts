@@ -20,15 +20,19 @@ const E2E_NAME_PREFIX = 'e2e-';
  */
 export const createUserDraft = (
   overrides: Partial<UserDraft> = {},
-): UserDraft => ({
-  displayName: `${E2E_NAME_PREFIX}${crypto.randomUUID()}`,
-  contact: Object.values(ContactMethod).map((method) => ({
-    method,
-    value: `${method}-value`,
-  })),
-  roles: [UserRole.Member],
-  ...overrides,
-});
+): UserDraft => {
+  const displayName = `${E2E_NAME_PREFIX}${crypto.randomUUID()}`;
+  return {
+    displayName,
+    email: `${displayName}@example.com`,
+    contact: Object.values(ContactMethod).map((method) => ({
+      method,
+      value: `${method}-value`,
+    })),
+    roles: [UserRole.Member],
+    ...overrides,
+  };
+};
 
 /** Creates a user through the API; {@link deleteCreatedUsers} removes it again. */
 export async function createUserViaApi(

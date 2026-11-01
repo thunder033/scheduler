@@ -1,11 +1,15 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { User, UserDraft } from '@scheduler/models';
 import { createUser } from '../../test-utils/create-user';
 import { FakeUserRepository } from '../../test-utils/fake-user-repository';
 import { UserEntity } from '../entities/user.entity';
-import { UsersService, userNotFoundMessage } from './users.service';
+import {
+  emailTakenMessage,
+  UsersService,
+  userNotFoundMessage,
+} from './users.service';
 
 async function setup(seededUsers: User[] = [createUser(), createUser()]) {
   const repository = new FakeUserRepository(
@@ -22,10 +26,10 @@ async function setup(seededUsers: User[] = [createUser(), createUser()]) {
 }
 
 const createDraft = (): UserDraft => {
-  const { displayName, contact, roles } = createUser({
+  const { displayName, email, contact, roles } = createUser({
     displayName: 'New User',
   });
-  return { displayName, contact, roles };
+  return { displayName, email, contact, roles };
 };
 
 describe('UsersService', () => {
@@ -80,6 +84,19 @@ describe('UsersService', () => {
     });
   });
 
+  describe('create with a taken e-mail', () => {
+    it('rejects the draft and stores nothing', async () => {
+      const { service, seededUsers } = await setup();
+      const [first] = seededUsers;
+      const draft = { ...createDraft(), email: first.email };
+
+      await expect(service.create(draft)).rejects.toThrow(
+        new ConflictException(emailTakenMessage(first.email)),
+      );
+      expect(await service.findAll()).toEqual(seededUsers);
+    });
+  });
+
   describe('update', () => {
     it('applies the changes and keeps the rest', async () => {
       const { service, seededUsers } = await setup();
@@ -112,6 +129,25 @@ describe('UsersService', () => {
       await service.update(first.id, { displayName: 'Renamed' });
 
       expect(await service.findById(second.id)).toEqual(second);
+    });
+
+    it('rejects an e-mail that another user has and keeps the user', async () => {
+      const { service, seededUsers } = await setup();
+      const [first, second] = seededUsers;
+
+      await expect(
+        service.update(first.id, { email: second.email }),
+      ).rejects.toThrow(new ConflictException(emailTakenMessage(second.email)));
+      expect(await service.findById(first.id)).toEqual(first);
+    });
+
+    it('accepts the e-mail the user already has', async () => {
+      const { service, seededUsers } = await setup();
+      const [first] = seededUsers;
+
+      const updated = await service.update(first.id, { email: first.email });
+
+      expect(updated).toEqual(first);
     });
 
     it('rejects an unknown user', async () => {

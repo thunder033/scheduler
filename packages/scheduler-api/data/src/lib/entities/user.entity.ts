@@ -5,12 +5,20 @@ import {
   UserDraft,
   UserRole,
 } from '@scheduler/models';
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Check, Column, Entity, PrimaryGeneratedColumn, Unique } from 'typeorm';
 
 // "user" is a reserved word in Postgres
 const USERS_TABLE = 'users';
 const USER_ROLE_ENUM_NAME = 'user_role';
 const DISPLAY_NAME_COLUMN = 'display_name';
+
+/** Violated when two users have the same e-mail. */
+export const USERS_EMAIL_UNIQUE_CONSTRAINT = 'UQ_users_email';
+
+// E-mails are stored trimmed and lowercased (the model's schema does that), which makes the
+// unique constraint case-insensitive. The database insists, rather than quietly altering a value.
+const USERS_EMAIL_NORMALIZED_CONSTRAINT = 'CHK_users_email_normalized';
+const EMAIL_IS_NORMALIZED = '"email" = lower(btrim("email"))';
 
 /** The values stored in the `user_role` enum; changing them takes a migration. */
 export enum DBUserRole {
@@ -64,12 +72,17 @@ export const toDBUserRole = (role: UserRole): DBUserRole =>
   ROLE_FROM_MODEL[role];
 
 @Entity(USERS_TABLE)
+@Unique(USERS_EMAIL_UNIQUE_CONSTRAINT, ['email'])
+@Check(USERS_EMAIL_NORMALIZED_CONSTRAINT, EMAIL_IS_NORMALIZED)
 export class UserEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
   @Column({ name: DISPLAY_NAME_COLUMN, type: 'text' })
   displayName!: string;
+
+  @Column({ type: 'text' })
+  email!: string;
 
   @Column({ type: 'jsonb' })
   contact!: DBContact[];
@@ -86,6 +99,7 @@ export class UserEntity {
   static fromDraft(draft: UserDraft): UserEntity {
     const entity = new UserEntity();
     entity.displayName = draft.displayName;
+    entity.email = draft.email;
     entity.contact = draft.contact.map((contact): DBContact => ({
       method: CONTACT_METHOD_FROM_MODEL[contact.method],
       value: contact.value,
@@ -104,6 +118,7 @@ export class UserEntity {
     return {
       id: this.id,
       displayName: this.displayName,
+      email: this.email,
       contact: this.contact.map((contact): Contact => ({
         method: CONTACT_METHOD_TO_MODEL[contact.method],
         value: contact.value,

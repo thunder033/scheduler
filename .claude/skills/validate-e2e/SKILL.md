@@ -32,10 +32,12 @@ perl -e 'setpgrp; alarm 900; exec @ARGV' npm run validate:docker
 ### 2. `api`: API e2e suite (watchdog 600s)
 
 ```bash
-perl -e 'setpgrp; alarm 600; exec @ARGV' npx nx e2e scheduler-api-e2e --no-tui
+perl -e '$ENV{PORT} = 3000; setpgrp; alarm 600; exec @ARGV' npx nx e2e scheduler-api-e2e --no-tui
 ```
 
 The target builds and serves the API itself and runs the vitest specs in `apps/scheduler-api-e2e`.
+
+The command pins `PORT=3000`, the port both the API and the e2e setup default to. Some launchers (the JetBrains plugin) put `PORT=0` in the environment, which makes the API listen on a random port while the e2e setup waits on port 0 and fails with `EADDRNOTAVAIL`. Keep the `$ENV{PORT} = 3000` assignment in the wrapper.
 
 ### 3. `ui`: UI e2e suite (watchdog 600s)
 

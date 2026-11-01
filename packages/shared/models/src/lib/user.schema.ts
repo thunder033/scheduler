@@ -15,6 +15,8 @@ export const ContactSchema = z.strictObject({
 
 const userFields = {
   displayName: z.string().min(1),
+  // Trimmed and lowercased first, so that one address has one form: e-mails identify users
+  email: z.string().trim().toLowerCase().pipe(z.email()),
   contact: z.array(ContactSchema),
   roles: z.array(z.enum(UserRole)),
 };

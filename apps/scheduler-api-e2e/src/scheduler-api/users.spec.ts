@@ -15,6 +15,7 @@ const STATUS = {
   noContent: 204,
   badRequest: 400,
   notFound: 404,
+  conflict: 409,
 } as const;
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
@@ -70,6 +71,7 @@ describe('POST /api/users', () => {
 
   it.each([
     ['an empty name', { displayName: '' }],
+    ['an invalid e-mail', { email: 'not-an-email' }],
     ['an unknown role', { roles: ['wizard'] }],
     [
       'an unknown contact method',
@@ -89,10 +91,31 @@ describe('POST /api/users', () => {
     );
   });
 
-  it('rejects a user without a name', async () => {
-    const { contact, roles } = createUserDraft();
+  it('rejects a user whose e-mail another user has, whatever its case', async () => {
+    const { user } = await setup();
+    const draft = createUserDraft({ email: user.email.toUpperCase() });
 
-    const response = await api.post(USERS_PATH, { contact, roles });
+    const response = await api.post(USERS_PATH, draft);
+
+    expect(response.status).toBe(STATUS.conflict);
+  });
+
+  it('rejects a user without a name', async () => {
+    const { email, contact, roles } = createUserDraft();
+
+    const response = await api.post(USERS_PATH, { email, contact, roles });
+
+    expect(response.status).toBe(STATUS.badRequest);
+  });
+
+  it('rejects a user without an e-mail', async () => {
+    const { displayName, contact, roles } = createUserDraft();
+
+    const response = await api.post(USERS_PATH, {
+      displayName,
+      contact,
+      roles,
+    });
 
     expect(response.status).toBe(STATUS.badRequest);
   });
@@ -172,6 +195,25 @@ describe('PATCH /api/users/:id', () => {
     expect((await api.get<User>(path)).data).toEqual({ ...user, ...changes });
   });
 
+  it('changes the e-mail', async () => {
+    const { user, path } = await setup();
+    const email = `new-${user.email}`;
+
+    const response = await api.patch<User>(path, { email });
+
+    expect(response.data).toEqual({ ...user, email });
+  });
+
+  it('rejects an e-mail that another user has and keeps the user', async () => {
+    const { user, path } = await setup();
+    const other = await createUserViaApi();
+
+    const response = await api.patch(path, { email: other.email });
+
+    expect(response.status).toBe(STATUS.conflict);
+    expect((await api.get<User>(path)).data).toEqual(user);
+  });
+
   it('replaces the contacts', async () => {
     const { user, path } = await setup();
     const contact = [{ method: ContactMethod.Signal, value: 'new-signal' }];
@@ -203,6 +245,7 @@ describe('PATCH /api/users/:id', () => {
 
   it.each([
     ['an empty name', { displayName: '' }],
+    ['an invalid e-mail', { email: 'not-an-email' }],
     ['an unknown role', { roles: ['wizard'] }],
     ['a chosen id', { id: UNKNOWN_ID }],
   ])('rejects changes with %s and keeps the user', async (_, invalid) => {

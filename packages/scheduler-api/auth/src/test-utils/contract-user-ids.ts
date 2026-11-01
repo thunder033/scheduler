@@ -7,6 +7,8 @@ import type {
 import { UserEntity } from '@scheduler/api/data';
 import { DataSource } from 'typeorm';
 
+const TEST_EMAIL_DOMAIN = 'example.com';
+
 /**
  * The store contract suite identifies users with ids like `user-<uuid>`, but
  * the stores keep real users: a uuid with a foreign key to the users table.
@@ -36,7 +38,12 @@ export class ContractUserIds {
   private async createUser(contractId: string): Promise<string> {
     const { identifiers } = await this.dataSource
       .getRepository(UserEntity)
-      .insert({ displayName: contractId, contact: [], roles: [] });
+      .insert({
+        displayName: contractId,
+        email: `${contractId}@${TEST_EMAIL_DOMAIN}`,
+        contact: [],
+        roles: [],
+      });
     const uuid = String(identifiers[0]?.['id']);
     this.contractIds.set(uuid, contractId);
     return uuid;
