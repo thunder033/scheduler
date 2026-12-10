@@ -4,10 +4,5 @@
   "sourceRoot": "packages/scheduler-ui/core-ui/src",
   "prefix": "sch",
   "projectType": "library",
-  "tags": ["scope:scheduler-ui", "type:ui"],
-  "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint"
-    }
-  }
+  "tags": ["scope:scheduler-ui", "type:ui"]
 }

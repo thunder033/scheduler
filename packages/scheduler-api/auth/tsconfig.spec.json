@@ -1,10 +1,4 @@
 {
   "extends": ["./tsconfig.json", "../../../tools/tsconfig/spec.json"],
-  "include": [
-    "vite.config.mts",
-    "vitest.db.config.mts",
-    "src/**/*.spec.ts",
-    "src/test-utils/**/*.ts",
-    "src/**/*.d.ts"
-  ]
+  "files": ["vitest.db.config.mts"]
 }

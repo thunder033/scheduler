@@ -17,6 +17,8 @@ const ANGULAR_TEST_SETUP_FILE = 'src/test-setup.ts';
 export interface ViteConfigOptions {
   /** Directory of the project's `vite.config.mts` (pass `import.meta.dirname`). */
   dirName: string;
+  /** Appended to the project name and cache dir, for a second config in one project (e.g. `-db`). */
+  nameSuffix?: string;
 }
 
 const getProjectPath = (dirName: string) => relative(WORKSPACE_ROOT, dirName);
@@ -31,18 +33,21 @@ const getProjectName = (projectPath: string) =>
     .replace(PATH_SEPARATOR, PROJECT_NAME_SEPARATOR);
 
 /** Shared config for projects whose tests run in Node (the API). */
-export const getViteBaseConfig = ({ dirName }: ViteConfigOptions) => {
+export const getViteBaseConfig = ({
+  dirName,
+  nameSuffix = '',
+}: ViteConfigOptions) => {
   const projectPath = getProjectPath(dirName);
 
   return {
     root: dirName,
-    cacheDir: resolve(WORKSPACE_ROOT, VITE_CACHE_DIR, projectPath),
+    cacheDir: resolve(WORKSPACE_ROOT, VITE_CACHE_DIR, projectPath + nameSuffix),
     plugins: [],
     resolve: {
       tsconfigPaths: true,
     },
     test: {
-      name: getProjectName(projectPath),
+      name: getProjectName(projectPath) + nameSuffix,
       watch: false,
       globals: true,
       environment: 'node',

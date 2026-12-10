@@ -32,15 +32,14 @@
         "command": "tsc --build tsconfig.json --noEmit"
       }
     },
-    "@nx/eslint:lint": {
-      "cache": true,
+    "lint": {
       "inputs": [
         "default",
         "^default",
-        "{workspaceRoot}/.eslintrc.json",
-        "{workspaceRoot}/.eslintignore",
         "{workspaceRoot}/eslint.config.mjs",
-        "{workspaceRoot}/tools/eslint-rules/**/*"
+        "{workspaceRoot}/tools/eslint.*.config.mjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*",
+        { "externalDependencies": ["eslint"] }
       ]
     },
     "@nx/js:node": {

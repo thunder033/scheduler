@@ -2,23 +2,9 @@
 
 ## Tools and Commands
 
-- NEVER use git stash or other commands that touch the index without asking.
-- When using the Bash tool, ALWAYS give an explanation before the tool call of what will be done
-  - Prefer Read/Write tools over Bash unless there is a specific reason for Bash
 - Always use only the `validate_edits` tool (the `validate-edits` MCP server) to validate edits after changes; it formats the changes, runs the minimum typecheck, lint, unit and database specs they call for, and reports only failures
 - Use `--no-tui` with NX commands
 - The project uses npx/npm; ignore recommendations to use PNPM
-
-## Workflow
-
-- When given instructions to write code, only write was explicitly asked. Wait for review and further instructions before proceeding.
-- The developer my specify that a session is for a specific "workstream"; ALWAYS follow this workflow for workstreams:
-  - when a workstream is specified, first check for an existing workstream log (/workstreams)
-  - maintain key facts, plans, open tasks and issues, and quirks in the workstream log
-  - keep direct output in the session terse
-  - DO NOT report content from the workstream log nor how it was changed/updated
-  - the dev may update the workstream log in between commands
-  - this process is a work in progress
 
 # Coding Conventions
 

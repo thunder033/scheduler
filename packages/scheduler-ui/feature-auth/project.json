@@ -4,10 +4,5 @@
   "sourceRoot": "packages/scheduler-ui/feature-auth/src",
   "prefix": "sch",
   "projectType": "library",
-  "tags": ["scope:scheduler-ui", "type:feature"],
-  "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint"
-    }
-  }
+  "tags": ["scope:scheduler-ui", "type:feature"]
 }

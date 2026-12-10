@@ -1,12 +1,4 @@
 {
   "extends": ["./tsconfig.json", "../../../tools/tsconfig/spec.json"],
-  "include": [
-    "vite.config.mts",
-    "src/**/*.spec.ts",
-    "src/**/*.harness.ts",
-    "src/test-utils/**/*.ts",
-    "src/**/*.d.ts",
-    "src/testing.ts"
-  ],
   "files": ["src/test-setup.ts"]
 }

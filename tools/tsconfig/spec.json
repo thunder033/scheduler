@@ -8,6 +8,7 @@
     "${configDir}/src/**/*.spec.ts",
     "${configDir}/src/**/*.harness.ts",
     "${configDir}/src/test-utils/**/*.ts",
-    "${configDir}/src/**/*.d.ts"
+    "${configDir}/src/**/*.d.ts",
+    "${configDir}/src/testing.ts"
   ]
 }

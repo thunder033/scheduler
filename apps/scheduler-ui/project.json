@@ -62,9 +62,6 @@
         "proxyConfig": "apps/scheduler-ui/proxy.conf.json"
       }
     },
-    "lint": {
-      "executor": "@nx/eslint:lint"
-    },
     "serve-static": {
       "continuous": true,
       "executor": "@nx/web:file-server",
